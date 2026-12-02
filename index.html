@@ -138,9 +138,9 @@ h1.logo{font-family:"Mountains of Christmas",cursive;color:var(--gold);text-alig
 .g-gifty{position:absolute;font-size:38px;animation:pop .2s}
 .g-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;text-align:center}
 .g-pad{width:min(90vw,360px)}
-.g-pad-disp{text-align:center;font-size:44px;font-weight:800;color:var(--gold);margin-bottom:8px}
+.g-pad-disp{text-align:center;font-size:40px;font-weight:800;color:var(--gold);margin-bottom:6px}
 .g-pad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.g-key,.g-choice{font:800 26px Poppins;padding:14px 0;border-radius:16px;border:2px solid var(--line);background:rgba(255,255,255,.1);color:#fff}
+.g-key,.g-choice{font:800 24px Poppins;padding:12px 0;border-radius:16px;border:2px solid var(--line);background:rgba(255,255,255,.1);color:#fff}
 .g-key.ok{background:var(--green);border-color:var(--gold)}
 .g-key:active,.g-choice:active,.g-cell:active{transform:scale(.94)}
 .g-word{font-size:min(20vw,96px);font-weight:800;letter-spacing:2px;-webkit-text-stroke:2px rgba(0,0,0,.35)}
@@ -313,23 +313,23 @@ function keypad(pad) {
 }
 async function gConta(root, rng) {
   root.append(h('p', { class: 'g-hint', text: 'Quanti regali vedi? Restano solo un attimo!' }));
-  const info = h('div', { class: 'g-sub' }); const area = h('div', { class: 'g-area', style: 'max-height:42vh' }); const pad = h('div', { class: 'g-pad' });
+  const info = h('div', { class: 'g-sub' }); const area = h('div', { class: 'g-area', style: 'max-height:55vh' }); const pad = h('div', { class: 'g-pad' });
   root.append(info, area, pad);
   let err = 0, ms = 0;
   for (let r = 0; r < 3; r++) {
-    info.textContent = `Manche ${r + 1} di 3`; area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: 'Occhi aperti… 👀' })); await wait(900);
+    info.textContent = `Manche ${r + 1} di 3`; area.style.display = ''; area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: 'Occhi aperti… 👀' })); await wait(900);
     area.innerHTML = '';
     const n = ri(rng, 6, 17); const cells = shuffle([...Array(36).keys()], rng);
-    const icons = ['🎁', '🎁', '🎁'];
-    for (let i = 0; i < n; i++) { const c = cells[i]; area.append(h('span', { class: 'g-gifty', text: icons[i % 3], style: `left:${(c % 6) * 16 + 1}%;top:${Math.floor(c / 6) * 16 + 1}%` })); }
+    for (let i = 0; i < n; i++) { const c = cells[i]; area.append(h('span', { class: 'g-gifty', text: '🎁', style: `left:${(c % 6) * 16 + 1}%;top:${Math.floor(c / 6) * 16 + 1}%` })); }
     await wait(1700);
-    area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: 'Quanti erano?' }));
+    area.style.display = 'none'; info.textContent = `Manche ${r + 1} di 3 – Quanti erano?`;
     const t0 = now(); const ans = await keypad(pad); ms += now() - t0;
     const e = Math.abs(ans - n); err += e;
-    area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: e === 0 ? `✅ Erano ${n}!` : `❌ Erano ${n}` }));
+    area.style.display = ''; area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: e === 0 ? `✅ Erano ${n}!` : `❌ Erano ${n}` }));
     await wait(1200);
   }
-  return { score: -(err * 5000 + ms), label: err === 0 ? `tutti giusti (${fmt(ms / 1000, 1)} s)` : `sbagliati di ${err}` };
+  // prima contano gli errori, il tempo serve solo a spareggiare
+  return { score: -(err * 1e7 + ms), label: err === 0 ? `0 errori (${fmt(ms / 1000, 1)} s)` : `sbagliati di ${err} (${fmt(ms / 1000, 1)} s)` };
 }
 
 const COLS = [['ROSSO', '#ff4d4d'], ['VERDE', '#3ddc84'], ['BLU', '#4da3ff'], ['GIALLO', '#ffd54d']];
