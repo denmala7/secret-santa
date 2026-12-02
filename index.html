@@ -369,7 +369,7 @@ async function gCalcolo(root, rng) {
     if (pick !== ok) { wrong++; flash(root); }
   }
   const ms = now() - t0;
-  return { score: -(ms + wrong * 2000), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+  return { score: -(ms + wrong * 5000), label: `${fmt((ms + wrong * 5000) / 1000, 1)} s (${wrong} errori)` };
 }
 
 const PAIRS = [['🎄', '🌲'], ['🎅', '🤶'], ['🔔', '🔕'], ['🎁', '📦'], ['⭐', '🌟'], ['🍪', '🥠'], ['🦌', '🐐']];
@@ -390,7 +390,7 @@ async function gIntruso(root, rng) {
     });
   }
   const ms = now() - t0;
-  return { score: -(ms + wrong * 1500), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+  return { score: -(ms + wrong * 5000), label: `${fmt((ms + wrong * 5000) / 1000, 1)} s (${wrong} errori)` };
 }
 
 const ORN = ['#ff4d4d', '#3ddc84', '#4da3ff', '#ffd54d'];
@@ -450,7 +450,7 @@ async function gFreccia(root, rng) {
     if (got !== OPP[d]) { wrong++; flash(pad); }
   }
   const ms = now() - t0;
-  return { score: -(ms + wrong * 1500), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+  return { score: -(ms + wrong * 5000), label: `${fmt((ms + wrong * 5000) / 1000, 1)} s (${wrong} errori)` };
 }
 
 const GAMES = {
@@ -460,11 +460,11 @@ const GAMES = {
   renne:    { name: 'Acchiappa la renna', emoji: '🦌', rules: '15 secondi: tocca le renne prima che scappino. Il carbone toglie 2 punti!', run: gRenne },
   conta:    { name: 'Conta i regali', emoji: '🎁', rules: 'I regali compaiono per un attimo e spariscono: quanti erano? 3 manche.', run: gConta },
   stroop:   { name: 'Colore ingannevole', emoji: '🎨', rules: 'Leggi "ROSSO" scritto in verde? Devi toccare VERDE: conta il colore, non la parola! 10 parole. Vince chi sbaglia meno, a parità conta la velocità.', run: gStroop },
-  calcolo:  { name: 'Calcolo lampo', emoji: '🧮', rules: '6 calcoli veloci: scegli la risposta giusta. Ogni errore costa 2 secondi.', run: gCalcolo },
-  intruso:  { name: "Trova l'intruso", emoji: '🔍', rules: 'In ogni griglia c\'è un elemento diverso: trovalo! 5 livelli sempre più grandi.', run: gIntruso },
+  calcolo:  { name: 'Calcolo lampo', emoji: '🧮', rules: '6 calcoli veloci: scegli la risposta giusta. Ogni errore costa 5 secondi.', run: gCalcolo },
+  intruso:  { name: "Trova l'intruso", emoji: '🔍', rules: 'In ogni griglia c\'è un elemento diverso: trovalo! 5 livelli sempre più grandi. Ogni errore +5 s.', run: gIntruso },
   sequenza: { name: 'Sequenza di luci', emoji: '💡', rules: 'Memorizza le palline che si accendono e ripeti la sequenza. Ogni volta si allunga!', run: gSequenza },
   ordine:   { name: 'Tocca in ordine', emoji: '🔢', rules: 'Tocca i numeri da 1 a 20 in ordine, il più veloce possibile. Ogni errore +0,5 s.', run: gOrdine },
-  freccia:  { name: 'Freccia contraria', emoji: '🔄', rules: 'Scorri il dito nella direzione OPPOSTA alla freccia. 12 frecce, ogni errore +1,5 s.', run: gFreccia },
+  freccia:  { name: 'Freccia contraria', emoji: '🔄', rules: 'Scorri il dito nella direzione OPPOSTA alla freccia. 12 frecce, ogni errore +5 s.', run: gFreccia },
   estremo:  { name: 'Cronometro estremo', emoji: '🔥', rules: 'Ferma il tempo sul bersaglio a sorpresa. I numeri spariscono dopo 1 secondo!', run: (r, g) => gCrono(r, g, Math.round((5 + g() * 4) * 100) / 100, 1) },
 };
 const ORDER = ['crono', 'semaforo', 'tap', 'renne', 'conta', 'stroop', 'calcolo', 'intruso', 'sequenza', 'ordine', 'freccia'];
