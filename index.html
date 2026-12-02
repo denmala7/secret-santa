@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d2a">
+<title>Secret Santa Games 🎄</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0b1d2a; --night2:#123a52; --red:#d32f2f; --red2:#8e1414; --green:#1f7a3a; --green2:#0f4d22;
+  --gold:#f5c84c; --cream:#fff8e7; --glass:rgba(255,255,255,.08); --line:rgba(255,255,255,.14);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:Poppins,system-ui,sans-serif;color:var(--cream);
+  background:radial-gradient(1200px 700px at 50% -10%,#1d5675 0%,var(--night2) 35%,var(--night) 75%) fixed;
+  overflow-x:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+}
+#snow,#confetti{position:fixed;inset:0;pointer-events:none;z-index:0}
+#confetti{z-index:60}
+.lights{position:fixed;top:-6px;left:0;right:0;height:44px;display:flex;justify-content:space-around;z-index:5;pointer-events:none}
+.lights::before{content:"";position:absolute;left:-5%;right:-5%;top:0;height:22px;border-bottom:2px solid #2b2b2b;border-radius:0 0 50% 50%/0 0 100% 100%}
+.bulb{position:relative;top:14px;width:12px;height:20px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;animation:twinkle 1.6s infinite ease-in-out}
+.bulb::before{content:"";position:absolute;top:-5px;left:2px;width:8px;height:6px;background:#333;border-radius:2px}
+@keyframes twinkle{0%,100%{opacity:1;filter:drop-shadow(0 0 8px currentColor)}50%{opacity:.35;filter:none}}
+main{position:relative;z-index:2;min-height:100%;padding:56px 18px 80px;max-width:1300px;margin:0 auto}
+h1.logo{font-family:"Mountains of Christmas",cursive;color:var(--gold);text-align:center;margin:.2em 0 .1em;
+  font-size:clamp(38px,8vw,92px);line-height:1;text-shadow:0 3px 0 var(--red2),0 0 30px rgba(245,200,76,.35)}
+.sub{text-align:center;opacity:.8;margin:0 0 18px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.btn{font:800 18px Poppins,sans-serif;color:#fff;border:2px solid var(--gold);border-radius:999px;padding:14px 28px;cursor:pointer;
+  background:repeating-linear-gradient(-45deg,var(--red) 0 16px,#b71c1c 16px 32px);box-shadow:0 6px 0 var(--red2),0 10px 25px rgba(0,0,0,.35);
+  transition:transform .1s, box-shadow .1s;letter-spacing:.5px}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--red2)}
+.btn.green{background:repeating-linear-gradient(-45deg,var(--green) 0 16px,#196b31 16px 32px);box-shadow:0 6px 0 var(--green2),0 10px 25px rgba(0,0,0,.35)}
+.btn.ghost{background:transparent;border-color:var(--line);box-shadow:none;font-weight:600;font-size:15px;padding:10px 18px}
+.btn.big{font-size:clamp(20px,3vw,30px);padding:18px 44px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center}
+.center{text-align:center}
+.muted{opacity:.7}
+.gold{color:var(--gold)}
+.bounce{display:inline-block;animation:bounce 1.8s infinite ease-in-out}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(4deg)}}
+.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.fadeup{animation:fadeup .6s ease both}
+@keyframes fadeup{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.status{position:fixed;right:10px;bottom:10px;z-index:70;font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.45)}
+.status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e53935;margin-right:6px;vertical-align:middle}
+.status.ok i{background:#43d17a}
+
+/* ===== TV ===== */
+.tv-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+@media (max-width:900px){.tv-grid{grid-template-columns:1fr}}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pl{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:600;font-size:18px}
+.pl .dot{width:10px;height:10px;border-radius:50%;background:#666;flex:none}
+.pl.on .dot{background:#43d17a;box-shadow:0 0 10px #43d17a}
+.pl.done{background:rgba(67,209,122,.18);border-color:#43d17a}
+.pl.out{opacity:.35;text-decoration:line-through}
+.pl .x{margin-left:auto;cursor:pointer;opacity:.5;border:0;background:none;color:inherit;font-size:16px}
+.qr{background:#fff;border-radius:16px;padding:10px;width:min(260px,70vw);aspect-ratio:1;margin:0 auto;display:block}
+.link{font-weight:800;color:var(--gold);word-break:break-all;text-align:center;font-size:18px}
+.add{display:flex;gap:8px;margin-top:12px}
+.add input{flex:1;font:600 16px Poppins;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:#fff}
+.gametitle{font-family:"Mountains of Christmas",cursive;font-size:clamp(44px,7vw,96px);color:var(--gold);text-align:center;margin:0;line-height:1.05;text-shadow:0 3px 0 var(--red2)}
+.gameemoji{font-size:clamp(70px,10vw,140px);text-align:center}
+.rules{font-size:clamp(18px,2.2vw,28px);text-align:center;max-width:900px;margin:10px auto 26px;line-height:1.4}
+.roundtag{display:inline-block;background:var(--red);border:2px solid var(--gold);border-radius:999px;padding:6px 18px;font-weight:800;letter-spacing:1px}
+.rank{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.rank li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.06);font-size:clamp(16px,1.8vw,22px);animation:fadeup .5s both}
+.rank li b{width:2em;color:var(--gold)}
+.rank li span:last-child{margin-left:auto;opacity:.85}
+.rank li.elim{background:rgba(211,47,47,.35);border:2px solid #ff6b6b}
+.rank li.win{background:rgba(245,200,76,.2);border:2px solid var(--gold)}
+.elimbox{text-align:center;padding:26px;border-radius:24px;background:linear-gradient(135deg,rgba(211,47,47,.5),rgba(142,20,20,.6));border:2px solid var(--gold)}
+.elimbox .who{font-family:"Mountains of Christmas",cursive;font-size:clamp(46px,7vw,90px);color:#fff;line-height:1}
+.elimbox .pos{font-size:clamp(20px,2.5vw,30px);margin-top:6px}
+.sleigh{position:fixed;top:70px;left:-420px;font-size:56px;z-index:4;pointer-events:none;animation:sleigh 7s linear forwards;white-space:nowrap}
+@keyframes sleigh{0%{left:-420px;transform:translateY(0)}25%{transform:translateY(-20px)}50%{transform:translateY(10px)}75%{transform:translateY(-15px)}100%{left:110vw;transform:translateY(0)}}
+.timer{font-size:clamp(40px,6vw,80px);font-weight:800;text-align:center;color:var(--gold)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:20px 0}
+.podium .col{width:min(28vw,230px);display:flex;flex-direction:column;align-items:center;gap:8px}
+.podium .blk{width:100%;text-align:center;border-radius:16px 16px 0 0;padding:14px 6px;font-weight:800;animation:rise 1s cubic-bezier(.2,1.4,.4,1) both}
+.podium .p1 .blk{height:220px;background:linear-gradient(var(--gold),#b8860b);color:#3a2a00;animation-delay:.9s}
+.podium .p2 .blk{height:160px;background:linear-gradient(#e0e0e0,#9e9e9e);color:#222;animation-delay:.5s}
+.podium .p3 .blk{height:110px;background:linear-gradient(#e8a46a,#a0522d);color:#2a1200;animation-delay:.2s}
+.podium .nm{font-family:"Mountains of Christmas",cursive;font-size:clamp(26px,3.8vw,52px);line-height:1;color:var(--cream);text-align:center;animation:fadeup .6s both}
+.podium .p1 .nm{color:var(--gold);animation-delay:1.6s}.podium .p2 .nm{animation-delay:1.2s}.podium .p3 .nm{animation-delay:.9s}
+.podium .n{font-size:clamp(40px,6vw,70px)}
+@keyframes rise{from{transform:scaleY(0);transform-origin:bottom;opacity:0}to{transform:scaleY(1);transform-origin:bottom;opacity:1}}
+.order{columns:2;column-gap:20px;font-size:20px}
+.order div{break-inside:avoid;padding:6px 10px;border-bottom:1px dashed var(--line)}
+.order b{color:var(--gold);display:inline-block;width:2.2em}
+.duel{display:flex;align-items:center;justify-content:center;gap:24px;font-family:"Mountains of Christmas",cursive;font-size:clamp(36px,5vw,70px)}
+.duel .vs{color:var(--red);font-size:.7em}
+.stars{color:var(--gold);font-size:.6em;font-family:Poppins}
+.toolbar{position:fixed;left:10px;bottom:10px;z-index:70;display:flex;gap:8px}
+
+/* ===== PHONE ===== */
+.namegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.namebtn{font:700 19px Poppins;padding:16px 8px;border-radius:16px;border:2px solid var(--line);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
+.namebtn.taken{opacity:.45}
+.namebtn:active{transform:scale(.97)}
+.me{font-family:"Mountains of Christmas",cursive;font-size:56px;color:var(--gold);text-align:center;line-height:1;margin:6px 0}
+.bigemoji{font-size:110px;text-align:center;margin:20px 0}
+.msg{font-size:20px;text-align:center;line-height:1.4}
+.drawpos{font-size:96px;font-weight:800;text-align:center;color:var(--gold);line-height:1;text-shadow:0 4px 0 var(--red2)}
+
+/* ===== GAME OVERLAY ===== */
+#game{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 20%,#1b4a66,#08141d);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);overflow:hidden}
+#game[hidden]{display:none}
+.g-head{text-align:center;font-family:"Mountains of Christmas",cursive;color:var(--gold);font-size:32px;line-height:1}
+.g-root{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;min-height:0}
+.g-hint{text-align:center;font-size:18px;margin:0;font-weight:600}
+.g-sub{text-align:center;font-size:18px;opacity:.85;min-height:1.4em}
+.g-big{font-size:min(26vw,140px);font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 4px 0 var(--red2)}
+.g-count{font-size:min(50vw,240px);font-weight:800;color:var(--gold);animation:pop .5s}
+.g-btn{font:800 34px Poppins;color:#fff;border:3px solid var(--gold);border-radius:28px;width:min(80vw,360px);height:160px;background:repeating-linear-gradient(-45deg,var(--red) 0 18px,#b71c1c 18px 36px);box-shadow:0 8px 0 var(--red2)}
+.g-btn:active{transform:translateY(5px);box-shadow:0 3px 0 var(--red2)}
+.g-light{width:min(70vw,300px);aspect-ratio:1;border-radius:50%;border:6px solid #222;transition:background .05s}
+.g-light.red{background:radial-gradient(circle at 35% 30%,#ff8a80,#c62828 60%,#5d0000);box-shadow:0 0 60px #c62828}
+.g-light.green{background:radial-gradient(circle at 35% 30%,#b9f6ca,#2e7d32 60%,#003300);box-shadow:0 0 90px #43d17a}
+.g-light.early{background:#555;box-shadow:none}
+.g-gift{font-size:min(45vw,200px);background:none;border:0;line-height:1;cursor:pointer;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
+.g-bar{width:min(80vw,400px);height:14px;border-radius:7px;background:rgba(255,255,255,.15);overflow:hidden}
+.g-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--red))}
+.g-area{position:relative;width:100%;flex:1;min-height:260px;max-height:70vh;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.g-item{position:absolute;font-size:54px;line-height:1;border:0;background:none;padding:6px;cursor:pointer;animation:pop .25s}
+.g-item.bad{background:radial-gradient(circle,#fff 0 45%,transparent 46%);border-radius:50%}
+.g-item.got{transform:scale(1.6);opacity:0;transition:.25s}
+.g-item.boom{filter:hue-rotate(180deg);transform:scale(.3);transition:.25s}
+.g-gifty{position:absolute;font-size:38px;animation:pop .2s}
+.g-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;text-align:center}
+.g-pad{width:min(90vw,360px)}
+.g-pad-disp{text-align:center;font-size:44px;font-weight:800;color:var(--gold);margin-bottom:8px}
+.g-pad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g-key,.g-choice{font:800 26px Poppins;padding:14px 0;border-radius:16px;border:2px solid var(--line);background:rgba(255,255,255,.1);color:#fff}
+.g-key.ok{background:var(--green);border-color:var(--gold)}
+.g-key:active,.g-choice:active,.g-cell:active{transform:scale(.94)}
+.g-word{font-size:min(20vw,96px);font-weight:800;letter-spacing:2px;-webkit-text-stroke:2px rgba(0,0,0,.35)}
+.g-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(92vw,420px)}
+.g-choice{font-size:22px;padding:18px 0}
+.g-calc{font-size:min(15vw,80px);font-weight:800;color:var(--gold)}
+.g-grid{display:grid;gap:6px;width:min(92vw,440px)}
+.g-cell{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:min(9vw,44px);display:flex;align-items:center;justify-content:center;padding:0;color:#fff;font-weight:800;cursor:pointer}
+.g-cell.done{opacity:.15}
+.g-orns{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(80vw,340px)}
+.g-orn{aspect-ratio:1;border-radius:50%;border:4px solid rgba(255,255,255,.3);opacity:.35;transition:opacity .08s, transform .08s}
+.g-orn.lit{opacity:1;transform:scale(1.08);box-shadow:0 0 50px currentColor}
+.g-arrow{font-size:min(55vw,260px);font-weight:800;line-height:1;color:var(--gold)}
+.g-swipe{width:100%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:20px;border:2px dashed var(--line);touch-action:none}
+.flash-bad{animation:flashbad .3s}
+@keyframes flashbad{0%,100%{background:transparent}50%{background:rgba(255,60,60,.35)}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.g-result{font-size:30px;font-weight:800;text-align:center;color:var(--gold)}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="confetti"></canvas>
+<div class="lights" id="lights"></div>
+<main id="app"></main>
+<div id="game" hidden><div class="g-head" id="g-head"></div><div class="g-root" id="g-root"></div></div>
+<div class="status" id="status"><i></i><span>connessione…</span></div>
+
+<script type="module">
+/* ================= CONFIG ================= */
+const SUPA_URL = 'https://opzktxhbmqsovkiymoil.supabase.co';
+const SUPA_KEY = 'sb_publishable_nztyW4kepE5rsl_VRyKS3A_4k0Ztb5_';
+const CHANNEL  = 'secret-santa-2026';
+const DEFAULT_PLAYERS = ['Bonni','Lollo','Marti','Denis','Jack','Greta','Dario','Nico','Bea','Bibi','Nino','Ila','Ale'];
+
+const params = new URLSearchParams(location.search);
+const MODE = params.has('tv') ? 'tv' : params.has('prova') ? 'prova' : 'player';
+
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const now = () => performance.now();
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return e;
+}
+const fmt = (n, d = 2) => n.toFixed(d).replace('.', ',');
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, rng = Math.random) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
+function flash(el) { el.classList.remove('flash-bad'); void el.offsetWidth; el.classList.add('flash-bad'); }
+function tapOnce(el) { return new Promise(res => el.addEventListener('pointerdown', e => { e.preventDefault(); res(); }, { once: true })); }
+
+/* ================= DECOR ================= */
+(function lights() {
+  const L = $('#lights'); const cols = ['#ff4d4d', '#ffd54d', '#3ddc84', '#4da3ff', '#ff7ad9'];
+  const n = Math.max(12, Math.floor(innerWidth / 42));
+  for (let i = 0; i < n; i++) { const b = h('span', { class: 'bulb' }); const c = cols[i % cols.length]; b.style.background = c; b.style.color = c; b.style.animationDelay = (i % 3) * .5 + Math.random() * .3 + 's'; L.append(b); }
+})();
+(function snow() {
+  const c = $('#snow'), x = c.getContext('2d'); let W, H, flakes = [];
+  const resize = () => { W = c.width = innerWidth; H = c.height = innerHeight; const n = Math.min(160, Math.floor(W * H / 9000)); flakes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.6 + .6, s: Math.random() * .8 + .3, d: Math.random() * Math.PI * 2 })); };
+  resize(); addEventListener('resize', resize);
+  (function loop() { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const f of flakes) { f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .4; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); } requestAnimationFrame(loop); })();
+})();
+function confetti(ms = 5000) {
+  const c = $('#confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#f5c84c', '#d32f2f', '#3ddc84', '#fff', '#4da3ff'];
+  const P = Array.from({ length: 220 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height, w: 6 + Math.random() * 6, h: 8 + Math.random() * 10, vy: 2 + Math.random() * 3, vx: -1 + Math.random() * 2, r: Math.random() * 6, vr: -.1 + Math.random() * .2, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const end = now() + ms;
+  (function loop() { x.clearRect(0, 0, c.width, c.height); for (const p of P) { p.y += p.vy; p.x += p.vx; p.r += p.vr; if (p.y > c.height + 20 && now() < end) { p.y = -20; } x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); } if (now() < end + 4000) requestAnimationFrame(loop); else x.clearRect(0, 0, c.width, c.height); })();
+}
+function sleigh() { const s = h('div', { class: 'sleigh', text: '🦌🦌🦌🛷🎅✨' }); document.body.append(s); setTimeout(() => s.remove(), 7200); }
+
+/* ================= GAMES ================= */
+// Ogni gioco: async (root, rng) => {score (più alto = meglio), label}
+
+async function gCrono(root, rng, target = 10, hide = 3) {
+  root.append(h('p', { class: 'g-hint', text: `Ferma il tempo a ${fmt(target)} secondi` }));
+  const disp = h('div', { class: 'g-big', text: '0,00' });
+  const btn = h('button', { class: 'g-btn', text: 'STOP' });
+  root.append(disp, btn);
+  const t0 = now(); let done = false;
+  return new Promise(res => {
+    (function tick() { if (done) return; const t = (now() - t0) / 1000; disp.textContent = t < hide ? fmt(t) : '❄️❄️'; requestAnimationFrame(tick); })();
+    const finish = async (t, stopped) => {
+      done = true; disp.textContent = stopped ? fmt(t) : '—'; disp.classList.add('pop');
+      const diff = Math.abs(t - target);
+      root.append(h('div', { class: 'g-sub', text: stopped ? `Distanza: ${fmt(diff)} s` : 'Tempo scaduto' }));
+      await wait(1600);
+      res(stopped ? { score: -diff, label: `${fmt(t)} s (±${fmt(diff)})` } : { score: -999, label: 'non fermato' });
+    };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); if (!done) finish((now() - t0) / 1000, true); });
+    setTimeout(() => { if (!done) finish(target * 2.5, false); }, target * 2500);
+  });
+}
+
+async function gSemaforo(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Tocca lo schermo appena diventa VERDE!' }));
+  const light = h('div', { class: 'g-light red' }); const info = h('div', { class: 'g-sub' });
+  root.append(light, info);
+  const times = [];
+  for (let i = 0; i < 3; i++) {
+    info.textContent = `Prova ${i + 1} di 3 – aspetta…`; light.className = 'g-light red';
+    const delay = 1300 + rng() * 2700;
+    const r = await new Promise(res => {
+      let green = false, tg = 0, fin = false, t2;
+      const t1 = setTimeout(() => { green = true; tg = now(); light.className = 'g-light green'; info.textContent = 'ORA!'; t2 = setTimeout(() => end({ ms: 1500 }), 3000); }, delay);
+      const end = r => { if (fin) return; fin = true; clearTimeout(t1); clearTimeout(t2); root.removeEventListener('pointerdown', onTap); res(r); };
+      const onTap = e => { e.preventDefault(); end(green ? { ms: now() - tg } : { early: true }); };
+      root.addEventListener('pointerdown', onTap);
+    });
+    if (r.early) { times.push(1000); light.className = 'g-light early'; info.textContent = 'Troppo presto! +1000 ms'; root.classList.add('shake'); setTimeout(() => root.classList.remove('shake'), 300); }
+    else { times.push(r.ms); info.textContent = `${Math.round(r.ms)} ms`; }
+    await wait(1200);
+  }
+  const avg = times.reduce((a, b) => a + b, 0) / times.length;
+  return { score: -avg, label: `${Math.round(avg)} ms di media` };
+}
+
+async function gTap(root) {
+  root.append(h('p', { class: 'g-hint', text: 'Tocca il regalo più volte che puoi!' }));
+  const cnt = h('div', { class: 'g-big', text: '0' }); const gift = h('button', { class: 'g-gift', text: '🎁' }); const bar = h('div', { class: 'g-bar' }, h('i'));
+  root.append(cnt, gift, bar);
+  let n = 0, on = true; const dur = 5000, t0 = now();
+  gift.addEventListener('pointerdown', e => { e.preventDefault(); if (!on) return; n++; cnt.textContent = n; gift.animate([{ transform: 'scale(1.18) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 120 }); });
+  await new Promise(res => { (function tick() { const p = (now() - t0) / dur; bar.firstChild.style.width = Math.max(0, 100 - p * 100) + '%'; if (p >= 1) { on = false; res(); } else requestAnimationFrame(tick); })(); });
+  cnt.textContent = `${n} tap!`; cnt.classList.add('pop'); await wait(1500);
+  return { score: n, label: `${n} tap` };
+}
+
+async function gRenne(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Tocca le renne 🦌 — il carbone ⚫ toglie 2 punti!' }));
+  const sc = h('div', { class: 'g-sub', text: 'Punti: 0' }); const area = h('div', { class: 'g-area' }); root.append(sc, area);
+  let pts = 0; const dur = 15000, every = 560, life = 950;
+  for (let i = 0; i < Math.floor(dur / every); i++) {
+    const bad = rng() < 0.22, x = 3 + rng() * 78, y = 3 + rng() * 78;
+    const it = h('button', { class: 'g-item' + (bad ? ' bad' : ''), text: bad ? '⚫' : '🦌', style: `left:${x}%;top:${y}%` });
+    let hit = false;
+    it.addEventListener('pointerdown', e => { e.preventDefault(); if (hit) return; hit = true; pts += bad ? -2 : 1; sc.textContent = 'Punti: ' + pts; if (bad) flash(area); it.classList.add(bad ? 'boom' : 'got'); setTimeout(() => it.remove(), 250); });
+    area.append(it); setTimeout(() => { if (!hit) it.remove(); }, life);
+    await wait(every);
+  }
+  await wait(life);
+  return { score: pts, label: `${pts} punti` };
+}
+
+function keypad(pad) {
+  return new Promise(res => {
+    let v = ''; const disp = h('div', { class: 'g-pad-disp', text: '_' }); const grid = h('div', { class: 'g-pad-grid' });
+    pad.append(disp, grid);
+    for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK']) grid.append(h('button', {
+      class: 'g-key' + (k === 'OK' ? ' ok' : ''), text: k, onpointerdown: e => {
+        e.preventDefault();
+        if (k === '⌫') v = v.slice(0, -1); else if (k === 'OK') { if (v !== '') { pad.innerHTML = ''; res(parseInt(v, 10)); } return; } else if (v.length < 2) v += k;
+        disp.textContent = v || '_';
+      }
+    }));
+  });
+}
+async function gConta(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Quanti regali vedi? Restano solo un attimo!' }));
+  const info = h('div', { class: 'g-sub' }); const area = h('div', { class: 'g-area', style: 'max-height:42vh' }); const pad = h('div', { class: 'g-pad' });
+  root.append(info, area, pad);
+  let err = 0, ms = 0;
+  for (let r = 0; r < 3; r++) {
+    info.textContent = `Manche ${r + 1} di 3`; area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: 'Occhi aperti… 👀' })); await wait(900);
+    area.innerHTML = '';
+    const n = ri(rng, 6, 17); const cells = shuffle([...Array(36).keys()], rng);
+    const icons = ['🎁', '🎁', '🎁'];
+    for (let i = 0; i < n; i++) { const c = cells[i]; area.append(h('span', { class: 'g-gifty', text: icons[i % 3], style: `left:${(c % 6) * 16 + 1}%;top:${Math.floor(c / 6) * 16 + 1}%` })); }
+    await wait(1700);
+    area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: 'Quanti erano?' }));
+    const t0 = now(); const ans = await keypad(pad); ms += now() - t0;
+    const e = Math.abs(ans - n); err += e;
+    area.innerHTML = ''; area.append(h('div', { class: 'g-q', text: e === 0 ? `✅ Erano ${n}!` : `❌ Erano ${n}` }));
+    await wait(1200);
+  }
+  return { score: -(err * 5000 + ms), label: err === 0 ? `tutti giusti (${fmt(ms / 1000, 1)} s)` : `sbagliati di ${err}` };
+}
+
+const COLS = [['ROSSO', '#ff4d4d'], ['VERDE', '#3ddc84'], ['BLU', '#4da3ff'], ['GIALLO', '#ffd54d']];
+async function gStroop(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Tocca il COLORE con cui è scritta la parola!' }));
+  const prog = h('div', { class: 'g-sub' }); const word = h('div', { class: 'g-word' }); const btns = h('div', { class: 'g-choices' });
+  root.append(prog, word, btns);
+  let wrong = 0; const t0 = now();
+  for (let i = 0; i < 10; i++) {
+    prog.textContent = `${i + 1} / 10`;
+    const wi = Math.floor(rng() * 4); let ci = Math.floor(rng() * 3); if (ci >= wi) ci++;
+    word.textContent = COLS[wi][0]; word.style.color = COLS[ci][1]; word.classList.remove('pop'); void word.offsetWidth; word.classList.add('pop');
+    btns.innerHTML = '';
+    const pick = await new Promise(res => { for (const k of shuffle([0, 1, 2, 3], rng)) btns.append(h('button', { class: 'g-choice', text: COLS[k][0], onpointerdown: e => { e.preventDefault(); res(k); } })); });
+    if (pick !== ci) { wrong++; flash(root); }
+  }
+  const ms = now() - t0;
+  return { score: -(ms + wrong * 1500), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+}
+
+async function gCalcolo(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Risolvi 6 calcoli il più in fretta possibile!' }));
+  const prog = h('div', { class: 'g-sub' }); const q = h('div', { class: 'g-calc' }); const btns = h('div', { class: 'g-choices' });
+  root.append(prog, q, btns);
+  let wrong = 0; const t0 = now();
+  for (let i = 0; i < 6; i++) {
+    prog.textContent = `${i + 1} / 6`;
+    let a = ri(rng, 8, 49), b = ri(rng, 3, 39), minus = rng() < .4;
+    if (minus && b > a) [a, b] = [b, a];
+    const ok = minus ? a - b : a + b;
+    q.textContent = `${a} ${minus ? '−' : '+'} ${b}`; q.classList.remove('pop'); void q.offsetWidth; q.classList.add('pop');
+    const set = new Set([ok]); const deltas = shuffle([1, -1, 10, -10, 2, -2, 11, 9], rng);
+    for (const d of deltas) { if (set.size >= 4) break; if (ok + d >= 0) set.add(ok + d); }
+    btns.innerHTML = '';
+    const pick = await new Promise(res => { for (const v of shuffle([...set], rng)) btns.append(h('button', { class: 'g-choice', text: v, onpointerdown: e => { e.preventDefault(); res(v); } })); });
+    if (pick !== ok) { wrong++; flash(root); }
+  }
+  const ms = now() - t0;
+  return { score: -(ms + wrong * 2000), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+}
+
+const PAIRS = [['🎄', '🌲'], ['🎅', '🤶'], ['🔔', '🔕'], ['🎁', '📦'], ['⭐', '🌟'], ['🍪', '🥠'], ['🦌', '🐐']];
+async function gIntruso(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Trova quello diverso!' }));
+  const prog = h('div', { class: 'g-sub' }); const grid = h('div', { class: 'g-grid' }); root.append(prog, grid);
+  let wrong = 0; const t0 = now(); const sizes = [3, 4, 5, 5, 6];
+  for (let l = 0; l < sizes.length; l++) {
+    const s = sizes[l]; prog.textContent = `Livello ${l + 1} di ${sizes.length}`;
+    const [base, odd] = PAIRS[Math.floor(rng() * PAIRS.length)]; const oi = Math.floor(rng() * s * s);
+    grid.innerHTML = ''; grid.style.gridTemplateColumns = `repeat(${s},1fr)`;
+    await new Promise(res => {
+      for (let i = 0; i < s * s; i++) {
+        const c = h('button', { class: 'g-cell', text: i === oi ? odd : base });
+        c.addEventListener('pointerdown', e => { e.preventDefault(); if (i === oi) res(); else { wrong++; flash(root); c.classList.add('shake'); } });
+        grid.append(c);
+      }
+    });
+  }
+  const ms = now() - t0;
+  return { score: -(ms + wrong * 1500), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+}
+
+const ORN = ['#ff4d4d', '#3ddc84', '#4da3ff', '#ffd54d'];
+async function gSequenza(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Guarda le palline e ripeti la sequenza!' }));
+  const info = h('div', { class: 'g-sub' }); const box = h('div', { class: 'g-orns' }); root.append(info, box);
+  const orns = ORN.map(c => { const o = h('button', { class: 'g-orn', style: `background:radial-gradient(circle at 35% 30%,#fff8,${c} 45%,#0006);color:${c}` }); box.append(o); return o; });
+  const seq = Array.from({ length: 14 }, () => Math.floor(rng() * 4));
+  const lit = async (i, d = 420) => { orns[i].classList.add('lit'); await wait(d); orns[i].classList.remove('lit'); };
+  let level = 3, inputMs = 0, reached = 2;
+  while (level <= seq.length) {
+    info.textContent = `Guarda… (${level} palline)`; box.style.pointerEvents = 'none'; await wait(600);
+    for (let j = 0; j < level; j++) { await lit(seq[j]); await wait(170); }
+    info.textContent = 'Tocca a te!'; box.style.pointerEvents = 'auto';
+    const t0 = now();
+    const ok = await new Promise(res => {
+      let k = 0; const hs = [];
+      orns.forEach((o, i) => { const f = e => { e.preventDefault(); lit(i, 180); if (i !== seq[k]) { cleanup(); res(false); } else if (++k === level) { cleanup(); res(true); } }; o.addEventListener('pointerdown', f); hs.push([o, f]); });
+      const cleanup = () => hs.forEach(([o, f]) => o.removeEventListener('pointerdown', f));
+    });
+    inputMs += now() - t0;
+    if (!ok) { flash(root); info.textContent = '❌ Sbagliato!'; await wait(900); break; }
+    reached = level; info.textContent = '✅ Giusto!'; level++; await wait(600);
+  }
+  return { score: reached * 1e6 - inputMs, label: `sequenza da ${reached}` };
+}
+
+async function gOrdine(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Tocca i numeri da 1 a 20 in ordine!' }));
+  const info = h('div', { class: 'g-sub', text: 'Prossimo: 1' }); const grid = h('div', { class: 'g-grid', style: 'grid-template-columns:repeat(4,1fr)' }); root.append(info, grid);
+  const nums = shuffle([...Array(20)].map((_, i) => i + 1), rng); let next = 1, pen = 0; const t0 = now();
+  await new Promise(res => {
+    for (const n of nums) {
+      const c = h('button', { class: 'g-cell', text: n, style: 'aspect-ratio:auto;padding:14px 0' });
+      c.addEventListener('pointerdown', e => { e.preventDefault(); if (n === next) { c.classList.add('done'); next++; info.textContent = next > 20 ? 'Fatto!' : 'Prossimo: ' + next; if (next > 20) res(); } else if (n > next) { pen += 500; flash(root); c.classList.add('shake'); setTimeout(() => c.classList.remove('shake'), 300); } });
+      grid.append(c);
+    }
+  });
+  const ms = now() - t0 + pen;
+  return { score: -ms, label: `${fmt(ms / 1000, 1)} s` };
+}
+
+const DIRS = { up: '↑', down: '↓', left: '←', right: '→' }; const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+async function gFreccia(root, rng) {
+  root.append(h('p', { class: 'g-hint', text: 'Scorri il dito nella direzione OPPOSTA alla freccia!' }));
+  const prog = h('div', { class: 'g-sub' }); const pad = h('div', { class: 'g-swipe' }); const arrow = h('div', { class: 'g-arrow' }); pad.append(arrow); root.append(prog, pad);
+  const keys = Object.keys(DIRS); let wrong = 0; const t0 = now();
+  for (let i = 0; i < 12; i++) {
+    prog.textContent = `${i + 1} / 12`; const d = keys[Math.floor(rng() * 4)];
+    arrow.textContent = DIRS[d]; arrow.classList.remove('pop'); void arrow.offsetWidth; arrow.classList.add('pop');
+    const got = await new Promise(res => {
+      let sx, sy;
+      const down = e => { sx = e.clientX; sy = e.clientY; };
+      const up = e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) { sx = null; return; } pad.removeEventListener('pointerdown', down); pad.removeEventListener('pointerup', up); res(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); };
+      pad.addEventListener('pointerdown', down); pad.addEventListener('pointerup', up);
+    });
+    if (got !== OPP[d]) { wrong++; flash(pad); }
+  }
+  const ms = now() - t0;
+  return { score: -(ms + wrong * 1500), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+}
+
+const GAMES = {
+  crono:    { name: 'Ferma il cronometro', emoji: '⏱️', rules: 'Ferma il tempo esattamente a 10,00 secondi. Attenzione: dopo 3 secondi i numeri spariscono!', run: (r, g) => gCrono(r, g, 10, 3) },
+  semaforo: { name: 'Semaforo', emoji: '🚦', rules: 'Rosso… rosso… VERDE! Tocca appena diventa verde. Chi tocca prima prende 1 secondo di penalità. 3 prove.', run: gSemaforo },
+  tap:      { name: 'Tap furioso', emoji: '👆', rules: 'Hai 5 secondi per toccare il regalo più volte possibile!', run: gTap },
+  renne:    { name: 'Acchiappa la renna', emoji: '🦌', rules: '15 secondi: tocca le renne prima che scappino. Il carbone toglie 2 punti!', run: gRenne },
+  conta:    { name: 'Conta i regali', emoji: '🎁', rules: 'I regali compaiono per un attimo e spariscono: quanti erano? 3 manche.', run: gConta },
+  stroop:   { name: 'Colore ingannevole', emoji: '🎨', rules: 'Leggi "ROSSO" scritto in verde? Devi toccare VERDE: conta il colore, non la parola! 10 parole.', run: gStroop },
+  calcolo:  { name: 'Calcolo lampo', emoji: '🧮', rules: '6 calcoli veloci: scegli la risposta giusta. Ogni errore costa 2 secondi.', run: gCalcolo },
+  intruso:  { name: "Trova l'intruso", emoji: '🔍', rules: 'In ogni griglia c\'è un elemento diverso: trovalo! 5 livelli sempre più grandi.', run: gIntruso },
+  sequenza: { name: 'Sequenza di luci', emoji: '💡', rules: 'Memorizza le palline che si accendono e ripeti la sequenza. Ogni volta si allunga!', run: gSequenza },
+  ordine:   { name: 'Tocca in ordine', emoji: '🔢', rules: 'Tocca i numeri da 1 a 20 in ordine, il più veloce possibile. Ogni errore +0,5 s.', run: gOrdine },
+  freccia:  { name: 'Freccia contraria', emoji: '🔄', rules: 'Scorri il dito nella direzione OPPOSTA alla freccia. 12 frecce, ogni errore +1,5 s.', run: gFreccia },
+  estremo:  { name: 'Cronometro estremo', emoji: '🔥', rules: 'Ferma il tempo sul bersaglio a sorpresa. I numeri spariscono dopo 1 secondo!', run: (r, g) => gCrono(r, g, Math.round((5 + g() * 4) * 100) / 100, 1) },
+};
+const ORDER = ['crono', 'semaforo', 'tap', 'renne', 'conta', 'stroop', 'calcolo', 'intruso', 'sequenza', 'ordine', 'freccia'];
+const DUEL_POOL = ['semaforo', 'tap', 'renne', 'stroop', 'calcolo', 'intruso', 'ordine', 'freccia'];
+
+/* Mostra un gioco a schermo intero sul telefono */
+let gameToken = 0;
+async function playGame(gameId, seed, headText) {
+  const tok = ++gameToken; const G = GAMES[gameId];
+  const ov = $('#game'), root = $('#g-root'); ov.hidden = false; $('#g-head').textContent = headText || `${G.emoji} ${G.name}`;
+  root.innerHTML = ''; root.className = 'g-root';
+  root.append(h('div', { class: 'gameemoji', text: G.emoji }), h('p', { class: 'g-hint', text: G.rules }));
+  const go = h('button', { class: 'btn green big', text: 'Sono pronto!' }); root.append(go);
+  await tapOnce(go);
+  for (const n of ['3', '2', '1']) { if (tok !== gameToken) return null; root.innerHTML = ''; root.append(h('div', { class: 'g-count', text: n })); await wait(700); }
+  if (tok !== gameToken) return null;
+  root.innerHTML = '';
+  const res = await G.run(root, mulberry32(seed));
+  if (tok !== gameToken) return null;
+  root.innerHTML = ''; root.append(h('div', { class: 'bigemoji', text: '✅' }), h('div', { class: 'g-result', text: res.label }));
+  await wait(1300);
+  if (tok === gameToken) ov.hidden = true;
+  return res;
+}
+function abortGame() { gameToken++; $('#game').hidden = true; }
+
+/* ================= REALTIME ================= */
+let ch = null, online = {}; const handlers = {};
+function setStatus(ok, txt) { const s = $('#status'); s.classList.toggle('ok', ok); s.lastChild.textContent = txt; }
+async function connect(presence) {
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    const sb = createClient(SUPA_URL, SUPA_KEY, { realtime: { params: { eventsPerSecond: 20 } } });
+    ch = sb.channel(CHANNEL, { config: { broadcast: { self: false }, presence: { key: presence.id } } });
+    for (const ev of ['state', 'score', 'hello']) ch.on('broadcast', { event: ev }, ({ payload }) => handlers[ev] && handlers[ev](payload));
+    ch.on('presence', { event: 'sync' }, () => {
+      online = {}; const st = ch.presenceState();
+      for (const k in st) for (const p of st[k]) if (p.name) online[p.name] = true;
+      handlers.presence && handlers.presence();
+    });
+    ch.subscribe(async status => {
+      if (status === 'SUBSCRIBED') { setStatus(true, 'online'); await ch.track(presence.data()); handlers.ready && handlers.ready(); }
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setStatus(false, 'riconnessione…');
+    });
+  } catch (e) { console.error(e); setStatus(false, 'offline'); }
+}
+const send = (event, payload) => ch && ch.send({ type: 'broadcast', event, payload });
+
+/* ================= TV (HOST) ================= */
+function runTV() {
+  const KEY = 'ss-host-state';
+  const fresh = () => ({ id: Date.now(), players: [...DEFAULT_PLAYERS], phase: 'lobby', round: 0, sub: 0, gameId: null, seed: 0, total: 0, alive: [], out: [], scores: {}, wins: {}, duelPicks: [], last: null, finalOrder: null, prev: null });
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
+  const app = $('#app'); let closeTimer = null;
+  const playerURL = location.origin + location.pathname;
+  const key = () => `${S.id}-${S.round}-${S.sub}`;
+  const pub = () => { const { prev, ...rest } = S; return { ...rest, key: key() }; };
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
+  function push() { save(); send('state', pub()); render(); }
+  setInterval(() => send('state', pub()), 2500);
+
+  handlers.hello = () => send('state', pub());
+  handlers.ready = () => send('state', pub());
+  handlers.presence = () => render();
+  handlers.score = p => {
+    if (S.phase !== 'playing' || p.key !== key() || !S.alive.includes(p.name) || S.scores[p.name]) return;
+    S.scores[p.name] = { score: Number(p.score), label: String(p.label).slice(0, 60) };
+    push();
+    if (S.alive.every(n => S.scores[n])) { clearTimeout(closeTimer); closeTimer = setTimeout(closeRound, 1500); }
+  };
+
+  const isDuel = () => S.alive.length === 2;
+  function startGame() {
+    if (S.players.length < 2) return;
+    S = { ...fresh(), players: S.players, id: Date.now() };
+    S.alive = [...S.players]; S.total = S.players.length; S.round = 0;
+    intro();
+  }
+  function intro() {
+    S.seed = Math.floor(Math.random() * 1e9); S.scores = {};
+    if (isDuel()) {
+      if (!S.duelPicks.length) { const g = mulberry32(S.seed); S.duelPicks = ['estremo', ...shuffle([...DUEL_POOL], g)]; S.wins = { [S.alive[0]]: 0, [S.alive[1]]: 0 }; S.sub = 0; }
+      S.gameId = S.duelPicks[S.sub % S.duelPicks.length];
+    } else S.gameId = ORDER[S.round % ORDER.length];
+    S.phase = 'intro'; push();
+  }
+  function go() { S.phase = 'playing'; S.startedAt = Date.now(); push(); }
+  function closeRound() {
+    if (S.phase !== 'playing') return; clearTimeout(closeTimer);
+    S.prev = JSON.stringify({ ...S, prev: null });
+    const sc = n => S.scores[n] ? S.scores[n].score : -Infinity;
+    const rank = [...S.alive].sort((a, b) => sc(b) - sc(a));
+    const rows = rank.map(n => ({ name: n, label: S.scores[n] ? S.scores[n].label : 'non ha giocato' }));
+    if (isDuel()) {
+      const [a, b] = rank;
+      if (sc(a) === sc(b)) S.last = { type: 'tie', rows };
+      else {
+        S.wins[a]++; S.last = { type: 'duel', winner: a, rows };
+        if (S.wins[a] >= 2) { S.finalOrder = [a, b, ...[...S.out].reverse().map(o => o.name)]; S.last.final = true; }
+      }
+    } else {
+      const el = rank[rank.length - 1];
+      S.alive = S.alive.filter(n => n !== el);
+      S.out.push({ name: el, round: S.round });
+      S.last = { type: 'elim', name: el, pos: S.alive.length + 1, rows };
+    }
+    S.phase = 'results'; push(); sleigh();
+  }
+  function next() {
+    if (S.last && S.last.final) { S.phase = 'podium'; push(); confetti(7000); return; }
+    if (isDuel() && S.duelPicks.length) S.sub++; else { S.round++; S.sub = 0; }
+    intro();
+  }
+  function redo() { if (!S.prev) return; S = JSON.parse(S.prev); S.prev = null; intro(); }
+  function reset() { if (confirm('Ricominciare tutto da capo? La partita in corso verrà cancellata.')) { S = { ...fresh(), players: S.players }; push(); } }
+
+  function plCard(n, extra = '') { return h('div', { class: `pl ${online[n] ? 'on' : ''} ${extra}` }, h('span', { class: 'dot' }), h('span', { text: n })); }
+  function header() { return [h('h1', { class: 'logo', text: 'Secret Santa Games' })]; }
+
+  function render() {
+    app.innerHTML = '';
+    const tb = h('div', { class: 'toolbar' });
+    if (S.phase !== 'lobby') tb.append(h('button', { class: 'btn ghost', text: '⟲ Ricomincia', onclick: reset }));
+    document.querySelector('.toolbar')?.remove(); document.body.append(tb);
+
+    if (S.phase === 'lobby') {
+      app.append(...header(), h('p', { class: 'sub', text: 'Inquadra il codice, scegli il tuo nome e aspetta che si parta 🎄' }));
+      const list = h('div', { class: 'players' });
+      for (const n of S.players) { const c = plCard(n); c.append(h('button', { class: 'x', text: '✕', title: 'Togli', onclick: () => { S.players = S.players.filter(x => x !== n); push(); } })); list.append(c); }
+      const inp = h('input', { placeholder: 'Aggiungi un nome…', maxlength: 16 });
+      const add = () => { const v = inp.value.trim(); if (v && !S.players.includes(v)) { S.players.push(v); push(); } };
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+      const nOn = S.players.filter(n => online[n]).length;
+      app.append(h('div', { class: 'tv-grid' },
+        h('div', { class: 'card' }, h('h2', { text: `Giocatori (${nOn}/${S.players.length} collegati)` }), list, h('div', { class: 'add' }, inp, h('button', { class: 'btn ghost', text: '+ Aggiungi', onclick: add }))),
+        h('div', { class: 'card center' },
+          h('img', { class: 'qr', alt: 'QR', src: 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=0&data=' + encodeURIComponent(playerURL) }),
+          h('p', { class: 'link', text: playerURL.replace(/^https?:\/\//, '') }),
+          h('p', { class: 'muted', text: `${S.players.length - 1} giochi a eliminazione: ad ogni gioco esce il più lento. Chi vince pesca per primo!` }),
+          h('button', { class: 'btn big green', text: '🎅 Inizia!', onclick: startGame })
+        )));
+    }
+
+    else if (S.phase === 'intro' || S.phase === 'playing') {
+      const G = GAMES[S.gameId]; const duel = isDuel();
+      const tag = duel ? `DUELLO FINALE · sfida ${S.sub + 1}` : `GIOCO ${S.round + 1} di ${S.total - 1}`;
+      app.append(h('div', { class: 'center', style: 'margin-top:10px' }, h('span', { class: 'roundtag', text: tag })));
+      if (duel) {
+        const [a, b] = S.alive;
+        app.append(h('div', { class: 'duel fadeup' }, h('span', {}, a, h('div', { class: 'stars', text: '⭐'.repeat(S.wins[a]) || '·' })), h('span', { class: 'vs', text: 'VS' }), h('span', {}, b, h('div', { class: 'stars', text: '⭐'.repeat(S.wins[b]) || '·' }))));
+      }
+      app.append(h('div', { class: 'gameemoji bounce', text: G.emoji }), h('h2', { class: 'gametitle pop', text: G.name }));
+      if (S.phase === 'intro') {
+        app.append(h('p', { class: 'rules fadeup', text: G.rules }),
+          h('div', { class: 'row' }, h('button', { class: 'btn big green', text: '▶ VIA!', onclick: go })),
+          h('p', { class: 'center muted', text: `In gara: ${S.alive.length} · Chi fa peggio ${duel ? 'perde la sfida' : 'viene eliminato'}` }));
+      } else {
+        const done = S.alive.filter(n => S.scores[n]).length;
+        app.append(h('p', { class: 'rules', text: 'Giocate sul telefono! 📱' }), h('div', { class: 'timer', text: `${done} / ${S.alive.length} hanno finito` }));
+        const list = h('div', { class: 'players', style: 'max-width:1000px;margin:16px auto' });
+        for (const n of S.alive) list.append(plCard(n, S.scores[n] ? 'done' : ''));
+        app.append(list, h('div', { class: 'row' }, h('button', { class: 'btn ghost', text: 'Chiudi il gioco adesso (chi non ha finito perde)', onclick: closeRound })));
+      }
+    }
+
+    else if (S.phase === 'results') {
+      const L = S.last; const G = GAMES[S.gameId];
+      app.append(h('h2', { class: 'gametitle', style: 'font-size:clamp(34px,5vw,60px)', text: `${G.emoji} ${G.name}` }));
+      const grid = h('div', { class: 'tv-grid', style: 'margin-top:16px' });
+      const rank = h('ol', { class: 'rank' });
+      L.rows.forEach((r, i) => { const li = h('li', { class: (L.type === 'elim' && r.name === L.name) ? 'elim' : (i === 0 ? 'win' : ''), style: `animation-delay:${i * .08}s` }, h('b', { text: i + 1 + '.' }), h('span', { text: r.name }), h('span', { text: r.label })); rank.append(li); });
+      let box;
+      if (L.type === 'elim') box = h('div', { class: 'elimbox pop' }, h('div', { style: 'font-size:60px', text: '☃️' }), h('div', { class: 'muted', text: 'Eliminato:' }), h('div', { class: 'who', text: L.name }), h('div', { class: 'pos', text: `Pescherà per ${L.pos}°` }), h('p', { text: `Restano ${S.alive.length} in gara` }));
+      else if (L.type === 'tie') box = h('div', { class: 'elimbox pop' }, h('div', { class: 'who', text: 'Pareggio!' }), h('div', { class: 'pos', text: 'Si rifà la sfida' }));
+      else { const [a, b] = S.alive; box = h('div', { class: 'elimbox pop', style: 'background:linear-gradient(135deg,rgba(31,122,58,.6),rgba(15,77,34,.7))' }, h('div', { class: 'muted', text: 'Vince la sfida:' }), h('div', { class: 'who', text: L.winner }), h('div', { class: 'pos', text: `${a} ${'⭐'.repeat(S.wins[a])} · ${b} ${'⭐'.repeat(S.wins[b])}` }), L.final ? h('p', { class: 'gold', text: '🏆 Ha vinto il duello!' }) : null); }
+      grid.append(h('div', { class: 'card' }, rank), box);
+      const nextLabel = L.final ? '🏆 Vedi il podio' : (S.alive.length === 2 && !S.duelPicks.length ? '⚔️ Al duello finale!' : '➜ Prossimo gioco');
+      app.append(grid, h('div', { class: 'row', style: 'margin-top:20px' }, h('button', { class: 'btn ghost', text: '↺ Rifai questo gioco', onclick: redo }), h('button', { class: 'btn big', text: nextLabel, onclick: next })));
+    }
+
+    else if (S.phase === 'podium') {
+      const F = S.finalOrder;
+      app.append(h('h1', { class: 'logo', text: 'Ordine di pesca' }));
+      const col = (cls, num, name) => h('div', { class: 'col ' + cls }, h('div', { class: 'nm', text: name || '' }), h('div', { class: 'blk' }, h('div', { class: 'n', text: num })));
+      app.append(h('div', { class: 'podium' }, col('p2', '2', F[1]), col('p1', '👑', F[0]), col('p3', '3', F[2])));
+      const ord = h('div', { class: 'order card' });
+      F.forEach((n, i) => ord.append(h('div', { class: 'fadeup', style: `animation-delay:${1.2 + i * .1}s` }, h('b', { text: i + 1 + '°' }), n)));
+      app.append(ord, h('div', { class: 'row', style: 'margin-top:20px' }, h('button', { class: 'btn ghost', text: '🎉 Ancora coriandoli', onclick: () => confetti(5000) })));
+    }
+  }
+  render();
+  connect({ id: 'tv-' + Math.random().toString(36).slice(2), data: () => ({ role: 'tv' }) });
+}
+
+/* ================= PLAYER (TELEFONO) ================= */
+function runPlayer() {
+  const app = $('#app'); let S = null; let me = localStorage.getItem('ss-name'); let pending = null; let runningKey = null;
+  const doneKey = k => 'ss-done-' + me + '-' + k;
+
+  handlers.state = st => { S = st; tick(); render(); };
+  handlers.ready = () => send('hello', {});
+  handlers.presence = () => { if (!me) render(); };
+
+  function choose(n) {
+    me = n; localStorage.setItem('ss-name', n);
+    if (ch) ch.track({ role: 'player', name: n });
+    render();
+  }
+  function tick() {
+    if (!S || !me) return;
+    if (S.phase === 'playing' && S.alive.includes(me) && !S.scores[me]) {
+      const stored = localStorage.getItem(doneKey(S.key));
+      if (stored) { pending = { key: S.key, ...JSON.parse(stored) }; send('score', { name: me, ...pending }); }
+      else if (runningKey !== S.key) startMyGame();
+    } else {
+      if (runningKey && (S.phase !== 'playing' || S.key !== runningKey)) { abortGame(); runningKey = null; }
+      pending = null;
+    }
+  }
+  setInterval(() => { if (pending && S && S.phase === 'playing' && S.key === pending.key && !S.scores[me]) send('score', { name: me, ...pending }); }, 1500);
+
+  async function startMyGame() {
+    const k = S.key; runningKey = k;
+    const head = S.alive.length === 2 ? `⚔️ Duello · sfida ${S.sub + 1}` : null;
+    const res = await playGame(S.gameId, S.seed, head);
+    if (!res || runningKey !== k) return;
+    runningKey = null;
+    localStorage.setItem(doneKey(k), JSON.stringify({ score: res.score, label: res.label }));
+    pending = { key: k, score: res.score, label: res.label };
+    send('score', { name: me, ...pending });
+    render();
+  }
+
+  function myPos() {
+    if (!S) return null;
+    if (S.finalOrder) { const i = S.finalOrder.indexOf(me); return i >= 0 ? i + 1 : null; }
+    const i = S.out.findIndex(o => o.name === me); return i >= 0 ? S.total - i : null;
+  }
+
+  function render() {
+    if (runningKey) return;
+    app.innerHTML = '';
+    app.append(h('h1', { class: 'logo', style: 'font-size:46px', text: 'Secret Santa Games' }));
+    const names = S ? S.players : DEFAULT_PLAYERS;
+    if (!me || (S && S.phase === 'lobby' && !names.includes(me))) {
+      me = null;
+      const grid = h('div', { class: 'namegrid' });
+      for (const n of names) grid.append(h('button', { class: 'namebtn' + (online[n] ? ' taken' : ''), text: n + (online[n] ? ' ✓' : ''), onclick: () => choose(n) }));
+      app.append(h('div', { class: 'card fadeup' }, h('h2', { class: 'center', text: 'Chi sei? 🎅' }), grid, h('p', { class: 'center muted', style: 'font-size:13px', text: '✓ = già collegato' })));
+      return;
+    }
+    const card = h('div', { class: 'card fadeup center' });
+    card.append(h('div', { class: 'me', text: me }));
+    const change = h('button', { class: 'btn ghost', text: 'Non sono io', onclick: () => { me = null; localStorage.removeItem('ss-name'); render(); } });
+    if (!S) { card.append(h('div', { class: 'bigemoji bounce', text: '📡' }), h('p', { class: 'msg', text: 'Mi collego alla TV…' }), change); app.append(card); return; }
+    const pos = myPos(); const alive = S.alive.includes(me);
+    if (S.phase === 'lobby') card.append(h('div', { class: 'bigemoji bounce', text: '🎁' }), h('p', { class: 'msg', text: 'Ci sei! Aspetta che si inizi, guarda la TV 📺' }), change);
+    else if (S.phase === 'podium') card.append(h('p', { class: 'msg', text: 'Pescherai per' }), h('div', { class: 'drawpos pop', text: pos ? pos + '°' : '?' }), h('div', { class: 'bigemoji', text: pos === 1 ? '👑' : '🎄' }));
+    else if (!alive) card.append(h('div', { class: 'bigemoji', text: '☃️' }), h('p', { class: 'msg', text: 'Sei fuori! Pescherai per' }), h('div', { class: 'drawpos', text: pos + '°' }), h('p', { class: 'muted', text: 'Goditi lo spettacolo sulla TV 📺' }));
+    else if (S.phase === 'intro') { const G = GAMES[S.gameId]; card.append(h('div', { class: 'bigemoji bounce', text: G.emoji }), h('h2', { class: 'gold', text: G.name }), h('p', { class: 'msg', text: G.rules }), h('p', { class: 'muted', text: 'Preparati, sta per partire!' })); }
+    else if (S.phase === 'playing') { const mine = S.scores[me] || pending; card.append(h('div', { class: 'bigemoji', text: '⏳' }), h('p', { class: 'msg', text: mine ? `Fatto! ${mine.label}` : 'Invio…' }), h('p', { class: 'muted', text: 'Aspetta gli altri…' })); }
+    else if (S.phase === 'results') {
+      const L = S.last;
+      if (L.type === 'elim' && L.name === me) card.append(h('div', { class: 'bigemoji pop', text: '😢' }), h('p', { class: 'msg', text: 'Sei stato eliminato! Pescherai per' }), h('div', { class: 'drawpos', text: L.pos + '°' }));
+      else if (L.type === 'duel') card.append(h('div', { class: 'bigemoji pop', text: L.winner === me ? '🏆' : '😬' }), h('p', { class: 'msg', text: L.winner === me ? 'Hai vinto la sfida!' : 'Sfida persa…' }), h('p', { class: 'msg gold', text: Object.entries(S.wins).map(([n, w]) => `${n} ${'⭐'.repeat(w) || '0'}`).join(' · ') }));
+      else if (L.type === 'tie') card.append(h('div', { class: 'bigemoji', text: '🤝' }), h('p', { class: 'msg', text: 'Pareggio! Si rifà.' }));
+      else { const i = L.rows.findIndex(r => r.name === me); card.append(h('div', { class: 'bigemoji pop', text: '✅' }), h('p', { class: 'msg', text: `Salvo! Sei arrivato ${i + 1}° in questo gioco` }), h('p', { class: 'muted', text: `Restano ${S.alive.length} in gara` })); }
+    }
+    app.append(card);
+  }
+  render();
+  connect({ id: 'p-' + Math.random().toString(36).slice(2), data: () => ({ role: 'player', name: me }) });
+}
+
+/* ================= PROVA (gioco singolo) ================= */
+function runProva() {
+  $('#status').remove();
+  const app = $('#app');
+  const menu = () => {
+    app.innerHTML = '';
+    app.append(h('h1', { class: 'logo', style: 'font-size:46px', text: 'Prova i giochi' }), h('p', { class: 'sub', text: 'Solo per allenarsi: i punteggi non vengono salvati' }));
+    const grid = h('div', { class: 'namegrid' });
+    for (const id of [...ORDER, 'estremo']) grid.append(h('button', { class: 'namebtn', text: `${GAMES[id].emoji} ${GAMES[id].name}`, onclick: async () => { const r = await playGame(id, Math.floor(Math.random() * 1e9)); app.querySelector('.last')?.remove(); menu(); app.insertBefore(h('div', { class: 'card center last pop', style: 'margin-bottom:14px' }, h('b', { class: 'gold', text: `${GAMES[id].name}: ` }), r.label), app.children[2]); } }));
+    app.append(grid);
+  };
+  menu();
+}
+
+if (MODE === 'tv') runTV(); else if (MODE === 'prova') runProva(); else runPlayer();
+</script>
+</body>
+</html>
