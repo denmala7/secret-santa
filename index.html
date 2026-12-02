@@ -372,14 +372,15 @@ async function gCalcolo(root, rng) {
   return { score: -(ms + wrong * 5000), label: `${fmt((ms + wrong * 5000) / 1000, 1)} s (${wrong} errori)` };
 }
 
-const PAIRS = [['🎄', '🌲'], ['🎅', '🤶'], ['🔔', '🔕'], ['🎁', '📦'], ['⭐', '🌟'], ['🍪', '🥠'], ['🦌', '🐐']];
+const PAIRS = [['🎄', '🌲'], ['🎅', '🤶'], ['🔔', '🔕'], ['🎁', '📦'], ['⭐', '🌟'], ['🍪', '🥠'], ['🦌', '🐐'], ['☃️', '⛄'], ['🧦', '🧤'], ['🍬', '🍭'], ['🎵', '🎶'], ['🍷', '🍸'], ['🛷', '🛹'], ['🕯️', '🪔'], ['❄️', '💧'], ['🎀', '🎗️'], ['🥛', '🍼'], ['🧣', '👔'], ['🍫', '🧈'], ['🌰', '🥔']];
 async function gIntruso(root, rng) {
   root.append(h('p', { class: 'g-hint', text: 'Trova quello diverso!' }));
   const prog = h('div', { class: 'g-sub' }); const grid = h('div', { class: 'g-grid' }); root.append(prog, grid);
-  let wrong = 0; const t0 = now(); const sizes = [3, 4, 5, 5, 6];
+  let wrong = 0; const t0 = now(); const sizes = [3, 4, 4, 5, 5, 6, 6, 7];
+  const picks = shuffle([...PAIRS], rng);
   for (let l = 0; l < sizes.length; l++) {
     const s = sizes[l]; prog.textContent = `Livello ${l + 1} di ${sizes.length}`;
-    const [base, odd] = PAIRS[Math.floor(rng() * PAIRS.length)]; const oi = Math.floor(rng() * s * s);
+    const [base, odd] = picks[l]; const oi = Math.floor(rng() * s * s);
     grid.innerHTML = ''; grid.style.gridTemplateColumns = `repeat(${s},1fr)`;
     await new Promise(res => {
       for (let i = 0; i < s * s; i++) {
@@ -461,7 +462,7 @@ const GAMES = {
   conta:    { name: 'Conta i regali', emoji: '🎁', rules: 'I regali compaiono per un attimo e spariscono: quanti erano? 3 manche.', run: gConta },
   stroop:   { name: 'Colore ingannevole', emoji: '🎨', rules: 'Leggi "ROSSO" scritto in verde? Devi toccare VERDE: conta il colore, non la parola! 10 parole. Vince chi sbaglia meno, a parità conta la velocità.', run: gStroop },
   calcolo:  { name: 'Calcolo lampo', emoji: '🧮', rules: '6 calcoli veloci: scegli la risposta giusta. Ogni errore costa 5 secondi.', run: gCalcolo },
-  intruso:  { name: "Trova l'intruso", emoji: '🔍', rules: 'In ogni griglia c\'è un elemento diverso: trovalo! 5 livelli sempre più grandi. Ogni errore +5 s.', run: gIntruso },
+  intruso:  { name: "Trova l'intruso", emoji: '🔍', rules: 'In ogni griglia c\'è un elemento diverso: trovalo! 8 livelli sempre più grandi, ogni volta con emoji diverse. Ogni errore +5 s.', run: gIntruso },
   sequenza: { name: 'Sequenza di luci', emoji: '💡', rules: 'Memorizza le palline che si accendono e ripeti la sequenza. Ogni volta si allunga!', run: gSequenza },
   ordine:   { name: 'Tocca in ordine', emoji: '🔢', rules: 'Tocca i numeri da 1 a 20 in ordine, il più veloce possibile. Ogni errore +0,5 s.', run: gOrdine },
   freccia:  { name: 'Freccia contraria', emoji: '🔄', rules: 'Scorri il dito nella direzione OPPOSTA alla freccia. 12 frecce, ogni errore +5 s.', run: gFreccia },
