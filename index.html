@@ -15,7 +15,7 @@
   --gold:#f5c84c; --cream:#fff8e7; --glass:rgba(255,255,255,.08); --line:rgba(255,255,255,.14);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;overscroll-behavior:none}
 body{
   font-family:Poppins,system-ui,sans-serif;color:var(--cream);
   background:radial-gradient(1200px 700px at 50% -10%,#1d5675 0%,var(--night2) 35%,var(--night) 75%) fixed;
@@ -113,7 +113,7 @@ h1.logo{font-family:"Mountains of Christmas",cursive;color:var(--gold);text-alig
 .drawpos{font-size:96px;font-weight:800;text-align:center;color:var(--gold);line-height:1;text-shadow:0 4px 0 var(--red2)}
 
 /* ===== GAME OVERLAY ===== */
-#game{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 20%,#1b4a66,#08141d);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);overflow:hidden}
+#game{position:fixed;inset:0;z-index:50;touch-action:none;overscroll-behavior:none;background:radial-gradient(circle at 50% 20%,#1b4a66,#08141d);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);overflow:hidden}
 #game[hidden]{display:none}
 .g-head{text-align:center;font-family:"Mountains of Christmas",cursive;color:var(--gold);font-size:32px;line-height:1}
 .g-root{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;min-height:0}
@@ -522,7 +522,9 @@ function runTV() {
   const app = $('#app'); let closeTimer = null;
   const playerURL = location.origin + location.pathname;
   const key = () => `${S.id}-${S.round}-${S.sub}`;
-  const pub = () => { const { prev, ...rest } = S; return { ...rest, key: key() }; };
+  const tabId = Math.random().toString(36).slice(2);
+  const pub = () => { const { prev, ...rest } = S; return { ...rest, key: key(), tab: tabId }; };
+  handlers.state = p => { if (p.tab && p.tab !== tabId && !document.querySelector('.dupwarn')) document.body.append(h('div', { class: 'status dupwarn', style: 'left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:50px;background:#d32f2f;font-size:16px;padding:10px 16px', text: '⚠️ La TV è aperta anche in un\'altra scheda o computer: chiudine una e ricarica!' })); };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
   function push() { save(); send('state', pub()); render(); }
   setInterval(() => send('state', pub()), 2500);
@@ -670,7 +672,12 @@ function runPlayer() {
   const app = $('#app'); let S = null; let me = localStorage.getItem('ss-name'); let pending = null; let runningKey = null;
   const doneKey = k => 'ss-done-' + me + '-' + k;
 
-  handlers.state = st => { S = st; tick(); render(); };
+  let hostTab = null, hostSeen = 0;
+  handlers.state = st => {
+    // se ci sono due TV aperte, segui solo la prima (finché continua a trasmettere)
+    if (hostTab && st.tab !== hostTab && Date.now() - hostSeen < 6000) return;
+    hostTab = st.tab; hostSeen = Date.now(); S = st; tick(); render();
+  };
   handlers.ready = () => send('hello', {});
   handlers.presence = () => { if (!me) render(); };
 
