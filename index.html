@@ -347,7 +347,8 @@ async function gStroop(root, rng) {
     if (pick !== ci) { wrong++; flash(root); }
   }
   const ms = now() - t0;
-  return { score: -(ms + wrong * 1500), label: `${fmt(ms / 1000, 1)} s, ${wrong} errori` };
+  // prima contano gli errori, il tempo serve solo a spareggiare
+  return { score: -(wrong * 1e7 + ms), label: `${wrong} errori (${fmt(ms / 1000, 1)} s)` };
 }
 
 async function gCalcolo(root, rng) {
@@ -458,7 +459,7 @@ const GAMES = {
   tap:      { name: 'Tap furioso', emoji: '👆', rules: 'Hai 5 secondi per toccare il regalo più volte possibile!', run: gTap },
   renne:    { name: 'Acchiappa la renna', emoji: '🦌', rules: '15 secondi: tocca le renne prima che scappino. Il carbone toglie 2 punti!', run: gRenne },
   conta:    { name: 'Conta i regali', emoji: '🎁', rules: 'I regali compaiono per un attimo e spariscono: quanti erano? 3 manche.', run: gConta },
-  stroop:   { name: 'Colore ingannevole', emoji: '🎨', rules: 'Leggi "ROSSO" scritto in verde? Devi toccare VERDE: conta il colore, non la parola! 10 parole.', run: gStroop },
+  stroop:   { name: 'Colore ingannevole', emoji: '🎨', rules: 'Leggi "ROSSO" scritto in verde? Devi toccare VERDE: conta il colore, non la parola! 10 parole. Vince chi sbaglia meno, a parità conta la velocità.', run: gStroop },
   calcolo:  { name: 'Calcolo lampo', emoji: '🧮', rules: '6 calcoli veloci: scegli la risposta giusta. Ogni errore costa 2 secondi.', run: gCalcolo },
   intruso:  { name: "Trova l'intruso", emoji: '🔍', rules: 'In ogni griglia c\'è un elemento diverso: trovalo! 5 livelli sempre più grandi.', run: gIntruso },
   sequenza: { name: 'Sequenza di luci', emoji: '💡', rules: 'Memorizza le palline che si accendono e ripeti la sequenza. Ogni volta si allunga!', run: gSequenza },
