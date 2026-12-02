@@ -583,8 +583,13 @@ function runTV() {
   function plCard(n, extra = '') { return h('div', { class: `pl ${online[n] ? 'on' : ''} ${extra}` }, h('span', { class: 'dot' }), h('span', { text: n })); }
   function header() { return [h('h1', { class: 'logo', text: 'Secret Santa Games' })]; }
 
+  let lastHTML = '';
   function render() {
-    app.innerHTML = '';
+    const tmp = h('div'); draw(tmp);
+    const html = tmp.innerHTML; if (html === lastHTML) return;
+    lastHTML = html; app.replaceChildren(...tmp.childNodes);
+  }
+  function draw(app) {
     const tb = h('div', { class: 'toolbar' });
     if (S.phase !== 'lobby') tb.append(h('button', { class: 'btn ghost', text: '⟲ Ricomincia', onclick: reset }));
     document.querySelector('.toolbar')?.remove(); document.body.append(tb);
@@ -703,9 +708,14 @@ function runPlayer() {
     const i = S.out.findIndex(o => o.name === me); return i >= 0 ? S.total - i : null;
   }
 
+  let lastHTML = '';
   function render() {
-    if (runningKey) return;
-    app.innerHTML = '';
+    if (runningKey) { lastHTML = ''; return; }
+    const tmp = h('div'); draw(tmp);
+    const html = tmp.innerHTML; if (html === lastHTML) return;
+    lastHTML = html; app.replaceChildren(...tmp.childNodes);
+  }
+  function draw(app) {
     app.append(h('h1', { class: 'logo', style: 'font-size:46px', text: 'Secret Santa Games' }));
     const names = S ? S.players : DEFAULT_PLAYERS;
     if (!me || (S && S.phase === 'lobby' && !names.includes(me))) {
