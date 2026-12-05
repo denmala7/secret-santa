@@ -174,7 +174,9 @@ h1.logo{font-family:"Mountains of Christmas",cursive;color:var(--gold);text-alig
 /* ================= CONFIG ================= */
 const SUPA_URL = 'https://opzktxhbmqsovkiymoil.supabase.co';
 const SUPA_KEY = 'sb_publishable_nztyW4kepE5rsl_VRyKS3A_4k0Ztb5_';
-const CHANNEL  = 'secret-santa-2026';
+const ROOM_PARAMS = new URLSearchParams(location.search);
+const ROOM = (ROOM_PARAMS.get('tv') || ROOM_PARAMS.get('stanza') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
+const CHANNEL  = 'secret-santa-2026' + (ROOM ? '-' + ROOM : '');
 const DEFAULT_PLAYERS = ['Bonni','Lollo','Marti','Denis','Jack','Greta','Dario','Nico','Bea','Bibi','Nino','Ila','Ale'];
 
 const params = new URLSearchParams(location.search);
@@ -516,11 +518,11 @@ const send = (event, payload) => ch && ch.send({ type: 'broadcast', event, paylo
 
 /* ================= TV (HOST) ================= */
 function runTV() {
-  const KEY = 'ss-host-state';
+  const KEY = 'ss-host-state' + (ROOM ? '-' + ROOM : '');
   const fresh = () => ({ id: Date.now(), players: [...DEFAULT_PLAYERS], phase: 'lobby', round: 0, sub: 0, gameId: null, seed: 0, total: 0, alive: [], out: [], scores: {}, wins: {}, duelPicks: [], last: null, finalOrder: null, prev: null });
   let S; try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
   const app = $('#app'); let closeTimer = null;
-  const playerURL = location.origin + location.pathname;
+  const playerURL = location.origin + location.pathname + (ROOM ? '?stanza=' + ROOM : '');
   const key = () => `${S.id}-${S.round}-${S.sub}`;
   const tabId = Math.random().toString(36).slice(2);
   const pub = () => { const { prev, ...rest } = S; return { ...rest, key: key(), tab: tabId }; };
