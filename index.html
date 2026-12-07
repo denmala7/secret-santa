@@ -59,7 +59,9 @@ h1.logo{font-family:"Mountains of Christmas",cursive;color:var(--gold);text-alig
 @media (max-width:900px){.tv-grid{grid-template-columns:1fr}}
 .plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin-top:10px}
 .plan .pg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:600}
-.plan .pg.off{opacity:.45}
+.plan .pg.off .nm{opacity:.6}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .card{width:min(1000px,100%);max-height:90vh;overflow:auto;background:#10283a}
 .plan .pg .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan .pg button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:800 18px Poppins;cursor:pointer;padding:0}
 .plan .pg b{min-width:20px;text-align:center;font-size:20px}
@@ -548,10 +550,13 @@ function runTV() {
     if (S.alive.every(n => S.scores[n])) { clearTimeout(closeTimer); closeTimer = setTimeout(closeRound, 1500); }
   };
 
-  const isDuel = () => S.alive.length === 2;
+  const isDuel = () => S.alive.length === 2 && (S.duelPicks.length > 0 || S.round >= (S.schedule || []).length);
+  let showSet = false;
   // quanti eliminare per ogni gioco: automatico (null) o scelto a mano dalla TV
   function autoPlan(n) {
-    const E = Math.max(0, n - 2), G = ORDER.length, base = Math.floor(E / G), extra = E % G;
+    const E = Math.max(0, n - 2), G = ORDER.length;
+    if (E < G) return ORDER.map((_, i) => i < G - E ? 0 : 1); // pochi giocatori: i primi giochi sono di riscaldamento (0 eliminati)
+    const base = Math.floor(E / G), extra = E % G;
     return ORDER.map((_, i) => base + (i < extra ? 1 : 0));
   }
   const curPlan = () => S.plan || autoPlan(S.players.length);
@@ -559,13 +564,13 @@ function runTV() {
   function setPlan(i, d) { const p = [...curPlan()]; p[i] = Math.max(0, Math.min(20, p[i] + d)); S.plan = p; push(); }
   const toElim = () => {
     const sch = S.schedule && S.schedule[S.round];
-    return Math.max(1, Math.min(sch ? sch.n : 1, S.alive.length - 2));
+    return Math.max(0, Math.min(sch ? sch.n : 1, S.alive.length - 2));
   };
   function startGame() {
     if (S.players.length < 2) return;
     const plan = curPlan();
     S = { ...fresh(), players: S.players, plan: S.plan, id: Date.now() };
-    S.schedule = ORDER.map((g, i) => ({ gameId: g, n: plan[i] })).filter(x => x.n > 0);
+    S.schedule = ORDER.map((g, i) => ({ gameId: g, n: plan[i] })); // si giocano tutti, anche quelli a 0
     S.alive = [...S.players]; S.total = S.players.length; S.round = 0;
     intro();
   }
@@ -593,7 +598,7 @@ function runTV() {
       }
     } else {
       const k = toElim();
-      const els = rank.slice(-k).reverse(); // dal peggiore in su
+      const els = k > 0 ? rank.slice(-k).reverse() : []; // dal peggiore in su
       const names = els.map((n, j) => ({ name: n, pos: S.alive.length - j }));
       S.alive = S.alive.filter(n => !els.includes(n));
       els.forEach(n => S.out.push({ name: n, round: S.round }));
@@ -609,9 +614,28 @@ function runTV() {
   function redo() { if (!S.prev) return; S = JSON.parse(S.prev); S.prev = null; intro(); }
   function reset() { if (confirm('Ricominciare tutto da capo? La partita in corso verrà cancellata.')) { S = { ...fresh(), players: S.players, plan: S.plan }; push(); } }
 
+  function settingsModal() {
+    const plan = curPlan(), need = Math.max(0, S.players.length - 2), tot = planSum(plan), ok = tot === need;
+    const pl = h('div', { class: 'plan' });
+    ORDER.forEach((g, i) => pl.append(h('div', { class: 'pg' + (plan[i] ? '' : ' off') },
+      h('span', { class: 'nm', text: `${GAMES[g].emoji} ${GAMES[g].name}` }),
+      h('button', { text: '−', onclick: () => setPlan(i, -1) }), h('b', { text: plan[i] }), h('button', { text: '+', onclick: () => setPlan(i, 1) }))));
+    const close = () => { showSet = false; render(); };
+    const m = h('div', { class: 'modal' }, h('div', { class: 'card' },
+      h('div', { class: 'row', style: 'justify-content:space-between' },
+        h('h2', { style: 'margin:0', text: '⚙️ Eliminati per gioco' }),
+        h('button', { class: 'btn ghost', text: S.plan ? '↺ Torna automatico' : '✓ Automatico', onclick: () => { S.plan = null; push(); } })),
+      h('p', { class: ok ? 'muted' : 'gold', style: 'margin:6px 0 0', text: ok
+        ? `${S.players.length} giocatori · Totale ${tot} eliminati: restano 2 per il duello finale. I giochi a 0 si giocano lo stesso, ma non esce nessuno.`
+        : tot < need ? `⚠️ Totale ${tot}, ne servono ${need}: dopo l'ultimo gioco se ne aggiungono altri da 1 eliminato.`
+        : `⚠️ Totale ${tot}, ne bastano ${need}: gli ultimi giochi elimineranno meno persone del previsto.` }),
+      pl,
+      h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn green', text: '✓ Fatto', onclick: close }))));
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    return m;
+  }
   function planDesc() {
-    const p = curPlan().filter(x => x > 0);
-    return `${p.length} giochi a eliminazione + duello finale.`;
+    return `${ORDER.length} giochi + duello finale.`;
   }
   function plCard(n, extra = '') { return h('div', { class: `pl ${online[n] ? 'on' : ''} ${extra}` }, h('span', { class: 'dot' }), h('span', { text: n })); }
   function header() { return [h('h1', { class: 'logo', text: 'Secret Santa Games' })]; }
@@ -641,23 +665,10 @@ function runTV() {
           h('img', { class: 'qr', alt: 'QR', src: 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=0&data=' + encodeURIComponent(playerURL) }),
           h('p', { class: 'link', text: playerURL.replace(/^https?:\/\//, '') }),
           h('p', { class: 'muted', text: `${planDesc()} Chi vince pesca per primo!` }),
-          h('button', { class: 'btn big green', text: '🎅 Inizia!', onclick: startGame })
+          h('button', { class: 'btn big green', text: '🎅 Inizia!', onclick: startGame }),
+          h('div', { style: 'margin-top:12px' }, h('button', { class: 'btn ghost', text: '⚙️ Impostazioni', onclick: () => { showSet = true; render(); } }))
         )));
-      const plan = curPlan(), need = Math.max(0, S.players.length - 2), tot = planSum(plan);
-      const pl = h('div', { class: 'plan' });
-      ORDER.forEach((g, i) => pl.append(h('div', { class: 'pg' + (plan[i] ? '' : ' off') },
-        h('span', { class: 'nm', text: `${GAMES[g].emoji} ${GAMES[g].name}` }),
-        h('button', { text: '−', onclick: () => setPlan(i, -1) }), h('b', { text: plan[i] }), h('button', { text: '+', onclick: () => setPlan(i, 1) }))));
-      const ok = tot === need;
-      app.append(h('div', { class: 'card', style: 'margin-top:20px' },
-        h('div', { class: 'row', style: 'justify-content:space-between' },
-          h('h2', { style: 'margin:0', text: '⚙️ Eliminati per gioco' }),
-          h('button', { class: 'btn ghost', text: S.plan ? '↺ Torna automatico' : '✓ Automatico', onclick: () => { S.plan = null; push(); } })),
-        h('p', { class: ok ? 'muted' : 'gold', style: 'margin:6px 0 0', text: ok
-          ? `Totale ${tot} eliminati: restano 2 per il duello finale. I giochi a 0 si saltano.`
-          : tot < need ? `⚠️ Totale ${tot}, ne servono ${need}: in fondo si aggiungono giochi da 1 eliminato.`
-          : `⚠️ Totale ${tot}, ne bastano ${need}: il duello partirà prima e gli ultimi giochi si saltano.` }),
-        pl));
+      if (showSet) app.append(settingsModal());
     }
 
     else if (S.phase === 'intro' || S.phase === 'playing') {
@@ -672,7 +683,7 @@ function runTV() {
       if (S.phase === 'intro') {
         app.append(h('p', { class: 'rules fadeup', text: G.rules }),
           h('div', { class: 'row' }, h('button', { class: 'btn big green', text: '▶ VIA!', onclick: go })),
-          h('p', { class: 'center muted', text: `In gara: ${S.alive.length} · ${duel ? 'Chi fa peggio perde la sfida' : (S.elimN > 1 ? `Escono i ${S.elimN} peggiori` : 'Chi fa peggio viene eliminato')}` }));
+          h('p', { class: 'center muted', text: `In gara: ${S.alive.length} · ${duel ? 'Chi fa peggio perde la sfida' : (S.elimN > 1 ? `Escono i ${S.elimN} peggiori` : S.elimN === 0 ? 'Gioco di riscaldamento: non esce nessuno' : 'Chi fa peggio viene eliminato')}` }));
       } else {
         const done = S.alive.filter(n => S.scores[n]).length;
         app.append(h('p', { class: 'rules', text: 'Giocate sul telefono! 📱' }), h('div', { class: 'timer', text: `${done} / ${S.alive.length} hanno finito` }));
@@ -689,13 +700,14 @@ function runTV() {
       const rank = h('ol', { class: 'rank' });
       L.rows.forEach((r, i) => { const li = h('li', { class: (L.type === 'elim' && L.names.some(x => x.name === r.name)) ? 'elim' : (i === 0 ? 'win' : ''), style: `animation-delay:${i * .08}s` }, h('b', { text: i + 1 + '.' }), h('span', { text: r.name }), h('span', { text: r.label })); rank.append(li); });
       let box;
-      if (L.type === 'elim') box = h('div', { class: 'elimbox pop' }, h('div', { style: 'font-size:60px', text: '☃️' }), h('div', { class: 'muted', text: L.names.length > 1 ? 'Eliminati:' : 'Eliminato:' }),
+      if (L.type === 'elim' && !L.names.length) box = h('div', { class: 'elimbox pop', style: 'background:linear-gradient(135deg,rgba(31,122,58,.6),rgba(15,77,34,.7))' }, h('div', { style: 'font-size:60px', text: '🎄' }), h('div', { class: 'who', text: 'Nessuno eliminato' }), h('div', { class: 'pos', text: 'Era solo riscaldamento' }), h('p', { text: `Restano ${S.alive.length} in gara` }));
+      else if (L.type === 'elim') box = h('div', { class: 'elimbox pop' }, h('div', { style: 'font-size:60px', text: '☃️' }), h('div', { class: 'muted', text: L.names.length > 1 ? 'Eliminati:' : 'Eliminato:' }),
         ...L.names.map(x => h('div', {}, h('div', { class: 'who', style: L.names.length > 1 ? 'font-size:clamp(26px,3.5vw,44px)' : '', text: x.name }), h('div', { class: 'pos', text: `Pescherà per ${x.pos}°` }))),
         h('p', { text: `Restano ${S.alive.length} in gara` }));
       else if (L.type === 'tie') box = h('div', { class: 'elimbox pop' }, h('div', { class: 'who', text: 'Pareggio!' }), h('div', { class: 'pos', text: 'Si rifà la sfida' }));
       else { const [a, b] = S.alive; box = h('div', { class: 'elimbox pop', style: 'background:linear-gradient(135deg,rgba(31,122,58,.6),rgba(15,77,34,.7))' }, h('div', { class: 'muted', text: 'Vince la sfida:' }), h('div', { class: 'who', text: L.winner }), h('div', { class: 'pos', text: `${a} ${'⭐'.repeat(S.wins[a])} · ${b} ${'⭐'.repeat(S.wins[b])}` }), L.final ? h('p', { class: 'gold', text: '🏆 Ha vinto il duello!' }) : null); }
       grid.append(h('div', { class: 'card' }, rank), box);
-      const nextLabel = L.final ? '🏆 Vedi il podio' : (S.alive.length === 2 && !S.duelPicks.length ? '⚔️ Al duello finale!' : '➜ Prossimo gioco');
+      const nextLabel = L.final ? '🏆 Vedi il podio' : (S.alive.length === 2 && !S.duelPicks.length && S.round + 1 >= (S.schedule || []).length ? '⚔️ Al duello finale!' : '➜ Prossimo gioco');
       app.append(grid, h('div', { class: 'row', style: 'margin-top:20px' }, h('button', { class: 'btn ghost', text: '↺ Rifai questo gioco', onclick: redo }), h('button', { class: 'btn big', text: nextLabel, onclick: next })));
     }
 
@@ -747,7 +759,7 @@ function runPlayer() {
 
   async function startMyGame() {
     const k = S.key; runningKey = k;
-    const head = S.alive.length === 2 ? `⚔️ Duello · sfida ${S.sub + 1}` : null;
+    const head = S.duelPicks && S.duelPicks.length ? `⚔️ Duello · sfida ${S.sub + 1}` : null;
     const res = await playGame(S.gameId, S.seed, head);
     if (!res || runningKey !== k) return;
     runningKey = null;
@@ -788,14 +800,14 @@ function runPlayer() {
     if (S.phase === 'lobby') card.append(h('div', { class: 'bigemoji bounce', text: '🎁' }), h('p', { class: 'msg', text: 'Ci sei! Aspetta che si inizi, guarda la TV 📺' }), change);
     else if (S.phase === 'podium') card.append(h('p', { class: 'msg', text: 'Pescherai per' }), h('div', { class: 'drawpos pop', text: pos ? pos + '°' : '?' }), h('div', { class: 'bigemoji', text: pos === 1 ? '👑' : '🎄' }));
     else if (!alive) card.append(h('div', { class: 'bigemoji', text: '☃️' }), h('p', { class: 'msg', text: 'Sei fuori! Pescherai per' }), h('div', { class: 'drawpos', text: pos + '°' }), h('p', { class: 'muted', text: 'Goditi lo spettacolo sulla TV 📺' }));
-    else if (S.phase === 'intro') { const G = GAMES[S.gameId]; card.append(h('div', { class: 'bigemoji bounce', text: G.emoji }), h('h2', { class: 'gold', text: G.name }), h('p', { class: 'msg', text: G.rules }), h('p', { class: 'muted', text: S.elimN > 1 ? `Escono i ${S.elimN} peggiori. Preparati!` : 'Preparati, sta per partire!' })); }
+    else if (S.phase === 'intro') { const G = GAMES[S.gameId]; card.append(h('div', { class: 'bigemoji bounce', text: G.emoji }), h('h2', { class: 'gold', text: G.name }), h('p', { class: 'msg', text: G.rules }), h('p', { class: 'muted', text: S.elimN > 1 ? `Escono i ${S.elimN} peggiori. Preparati!` : S.elimN === 0 ? 'Riscaldamento: non esce nessuno!' : 'Preparati, sta per partire!' })); }
     else if (S.phase === 'playing') { const mine = S.scores[me] || pending; card.append(h('div', { class: 'bigemoji', text: '⏳' }), h('p', { class: 'msg', text: mine ? `Fatto! ${mine.label}` : 'Invio…' }), h('p', { class: 'muted', text: 'Aspetta gli altri…' })); }
     else if (S.phase === 'results') {
       const L = S.last;
       if (L.type === 'elim' && L.names.some(x => x.name === me)) card.append(h('div', { class: 'bigemoji pop', text: '😢' }), h('p', { class: 'msg', text: 'Sei stato eliminato! Pescherai per' }), h('div', { class: 'drawpos', text: L.names.find(x => x.name === me).pos + '°' }));
       else if (L.type === 'duel') card.append(h('div', { class: 'bigemoji pop', text: L.winner === me ? '🏆' : '😬' }), h('p', { class: 'msg', text: L.winner === me ? 'Hai vinto la sfida!' : 'Sfida persa…' }), h('p', { class: 'msg gold', text: Object.entries(S.wins).map(([n, w]) => `${n} ${'⭐'.repeat(w) || '0'}`).join(' · ') }));
       else if (L.type === 'tie') card.append(h('div', { class: 'bigemoji', text: '🤝' }), h('p', { class: 'msg', text: 'Pareggio! Si rifà.' }));
-      else { const i = L.rows.findIndex(r => r.name === me); card.append(h('div', { class: 'bigemoji pop', text: '✅' }), h('p', { class: 'msg', text: `Salvo! Sei arrivato ${i + 1}° in questo gioco` }), h('p', { class: 'muted', text: `Restano ${S.alive.length} in gara` })); }
+      else { const i = L.rows.findIndex(r => r.name === me); card.append(h('div', { class: 'bigemoji pop', text: '✅' }), h('p', { class: 'msg', text: `${L.names && !L.names.length ? 'Nessuno eliminato!' : 'Salvo!'} Sei arrivato ${i + 1}° in questo gioco` }), h('p', { class: 'muted', text: `Restano ${S.alive.length} in gara` })); }
     }
     app.append(card);
   }
