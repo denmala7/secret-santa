@@ -185,7 +185,8 @@ const SUPA_KEY = 'sb_publishable_nztyW4kepE5rsl_VRyKS3A_4k0Ztb5_';
 const ROOM_PARAMS = new URLSearchParams(location.search);
 const ROOM = (ROOM_PARAMS.get('tv') || ROOM_PARAMS.get('stanza') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
 const CHANNEL  = 'secret-santa-2026' + (ROOM ? '-' + ROOM : '');
-const DEFAULT_PLAYERS = ['Bonni','Lollo','Marti','Denis','Jack','Greta','Dario','Nico','Bea','Bibi','Nino','Ila','Ale'];
+const DEFAULT_PLAYERS = ['Bonni','Lollo','Marti','Denis','Dario','Nico','Bea','Bibi','Nino','Ila','Euse'];
+const DEFAULT_VER = 2; // cambiare quando si aggiorna l'elenco: le TV ferme alla schermata iniziale lo ricaricano
 
 const params = new URLSearchParams(location.search);
 const MODE = params.has('tv') ? 'tv' : params.has('prova') ? 'prova' : 'player';
@@ -527,8 +528,9 @@ const send = (event, payload) => ch && ch.send({ type: 'broadcast', event, paylo
 /* ================= TV (HOST) ================= */
 function runTV() {
   const KEY = 'ss-host-state' + (ROOM ? '-' + ROOM : '');
-  const fresh = () => ({ id: Date.now(), players: [...DEFAULT_PLAYERS], phase: 'lobby', round: 0, sub: 0, gameId: null, seed: 0, total: 0, alive: [], out: [], scores: {}, wins: {}, duelPicks: [], last: null, finalOrder: null, prev: null, plan: null, schedule: [] });
+  const fresh = () => ({ id: Date.now(), players: [...DEFAULT_PLAYERS], phase: 'lobby', round: 0, sub: 0, gameId: null, seed: 0, total: 0, alive: [], out: [], scores: {}, wins: {}, duelPicks: [], last: null, finalOrder: null, prev: null, plan: null, schedule: [], defVer: DEFAULT_VER });
   let S; try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
+  if (S.phase === 'lobby' && S.defVer !== DEFAULT_VER) { S.players = [...DEFAULT_PLAYERS]; S.defVer = DEFAULT_VER; }
   if (S.last && S.last.type === 'elim' && !S.last.names) S.last.names = [{ name: S.last.name, pos: S.last.pos }];
   const app = $('#app'); let closeTimer = null;
   const playerURL = location.origin + location.pathname + (ROOM ? '?stanza=' + ROOM : '');
